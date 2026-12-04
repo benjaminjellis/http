@@ -10,18 +10,18 @@
    None])
 
 (let same_site_to_string {policy}
-  (match policy
-    Lax ~> "Lax"
-    Strict ~> "Strict"
-    None ~> "None"))
+  (match policy with
+    Lax -> "Lax"
+    Strict -> "Strict"
+    None -> "None"))
 
 (pub type Attributes
-  [(:max_age ~ (option/Option Int))
-   (:domain ~ (option/Option String))
-   (:path ~ (option/Option String))
-   (:secure ~ Bool)
-   (:http_only ~ Bool)
-   (:same_site ~ (option/Option SameSitePolicy))])
+  [:max_age (option/Option Int)
+   :domain (option/Option String)
+   :path (option/Option String)
+   :secure Bool
+   :http_only Bool
+   :same_site (option/Option SameSitePolicy)])
 
 (pub let defaults {scheme}
   (Attributes
@@ -44,9 +44,9 @@
         secure (:secure attributes)
         http_only (:http_only attributes)
         same_site (:same_site attributes)]
-    (|> [(match max_age
-           (option/Some 0) ~> (option/Some (epoch))
-           _ ~> option/None)
+    (|> [(match max_age with
+           (option/Some 0) -> (option/Some (epoch))
+           _ -> option/None)
          (option/map
            (f {max_age} ->
              (option/Some (string/concat "Max-Age=" (int_to_string max_age))))
@@ -57,12 +57,12 @@
          (option/map
            (f {path} -> (option/Some (string/concat "Path=" path)))
            path)
-         (match secure
-           True ~> (option/Some "Secure")
-           False ~> option/None)
-         (match http_only
-           True ~> (option/Some "HttpOnly")
-           False ~> option/None)
+         (match secure with
+           True -> (option/Some "Secure")
+           False -> option/None)
+         (match http_only with
+           True -> (option/Some "HttpOnly")
+           False -> option/None)
          (option/map
            (f {same_site} ->
              (option/Some
@@ -83,9 +83,9 @@
             (or
               (string/contains token "\r")
               (or (string/contains token "\n") (string/contains token "\f")))))]
-    (match has_invalid_char
-      True ~> (Error ())
-      False ~> (Ok ()))))
+    (match has_invalid_char with
+      True -> (Error ())
+      False -> (Ok ()))))
 
 (let split_cookie_pairs {cookie_string}
   (|> (string/split cookie_string ";")
@@ -96,21 +96,21 @@
   (let [parts (|> pair
                   string/trim
                   (string/split _ "="))]
-    (match parts
-      [] ~> (Error ())
-      [_] ~> (Error ())
-      [key | value_parts] ~>
-        (match (= key "")
-          True ~> (Error ())
-          False ~> (let [trimmed_key (string/trim key)
+    (match parts with
+      [] -> (Error ())
+      [_] -> (Error ())
+      [key | value_parts] ->
+        (match (= key "") with
+          True -> (Error ())
+          False -> (let [trimmed_key (string/trim key)
                          trimmed_value (|> (string/join "=" value_parts)
                                            string/trim)]
-                     (match (check_token trimmed_key)
-                       (Error _) ~> (Error ())
-                       (Ok _) ~>
-                         (match (check_token trimmed_value)
-                           (Error _) ~> (Error ())
-                           (Ok _) ~> (Ok
+                     (match (check_token trimmed_key) with
+                       (Error _) -> (Error ())
+                       (Ok _) ->
+                         (match (check_token trimmed_value) with
+                           (Error _) -> (Error ())
+                           (Ok _) -> (Ok
                                        (Header
                                          :name trimmed_key
                                          :value trimmed_value)))))))))

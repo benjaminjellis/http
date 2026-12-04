@@ -18,14 +18,14 @@
    Https])
 
 (pub let scheme_to_string {scheme}
-  (match scheme
-    Http ~> "http"
-    Https ~> "https"))
+  (match scheme with
+    Http -> "http"
+    Https -> "https"))
 
 ;;; A HTTP header key/value pair.
 (pub type Header
-  [(:name ~ String)
-   (:value ~ String)])
+  [:name String
+   :value String])
 
 ;;; Opaque multipart parsing continuation/result type from the Erlang runtime parser.
 (pub extern type MultipartHeaders)
@@ -35,8 +35,8 @@
 
 ;;; Parsed Content-Disposition header value.
 (pub type ContentDisposition
-  [(:disposition ~ String)
-   (:parameters ~ (List Header))])
+  [:disposition String
+   :parameters (List Header)])
 
 (pub let header {name value}
   (Header :name name :value value))

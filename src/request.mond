@@ -1,5 +1,4 @@
 (use std/option [Option])
-(use lib [scheme_to_string])
 (use std/result [Result])
 (use std/result)
 (use std/list)
@@ -8,19 +7,19 @@
 (use std/uri [Uri])
 (use std/uri)
 (use cookie)
-(use http [Header Method Scheme header_name header_value])
+(use http [Header Method Scheme header_name header_value scheme_to_string])
 
 ;;; A HTTP request with a parameterised body.
 ;;; Header keys are expected to be lowercase.
 (pub type ['body] Request
-  [(:method ~ Method)
-   (:headers ~ (List Header))
-   (:body ~ 'body)
-   (:scheme ~ Scheme)
-   (:host ~ String)
-   (:port ~ (Option Int))
-   (:path ~ String)
-   (:query ~ (Option String))])
+  [:method Method
+   :headers (List Header)
+   :body 'body
+   :scheme Scheme
+   :host String
+   :port (Option Int)
+   :path String
+   :query (Option String)])
 
 (pub let to_uri {request}
   (Uri
@@ -33,29 +32,40 @@
     :fragment None))
 
 (pub let from_uri {uri}
-  (let? [scheme (|> (:scheme uri)
-                    (option/unwrap_or "")
-                    lib/scheme_from_string)
-         host (|> (:host uri)
-                  (option/to_result ()))]
-    (Ok
-      (Request
-        :method Get
-        :host host
-        :scheme scheme
-        :headers []
-        :port (:port uri)
-        :body ""
-        :query (:query uri)
-        :path (:path uri)))))
+  (match uri with
+    (uri/Uri
+      :scheme
+      scheme_option
+      :host
+      host_option
+      :port
+      port
+      :path
+      path
+      :query
+      query) -> (let? [scheme (|> scheme_option
+                                  (option/unwrap_or "")
+                                  http/scheme_from_string)]
+                  (let? [host (|> host_option
+                                  (option/to_result ()))]
+                    (Ok
+                      (Request
+                        :method Get
+                        :headers []
+                        :body ""
+                        :scheme scheme
+                        :host host
+                        :port port
+                        :path path
+                        :query query))))))
 
 (let collect_headers {headers key}
-  (match headers
-    [] ~> []
-    [header | rest] ~>
-      (match (= (header_name header) key)
-        True ~> (list/prepend (header_value header) (collect_headers rest key))
-        False ~> (collect_headers rest key))))
+  (match headers with
+    [] -> []
+    [header | rest] ->
+      (match (= (header_name header) key) with
+        True -> (list/prepend (header_value header) (collect_headers rest key))
+        False -> (collect_headers rest key))))
 
 (pub let get_headers {key request}
   (collect_headers (:headers request) (string/lowercase key)))
@@ -85,9 +95,9 @@
 
 (pub let get_query {request}
   (let [query (:query request)]
-    (match query
-      (Some query_string) ~> (uri/parse_query query_string)
-      None ~> (Ok []))))
+    (match query with
+      (Some query_string) -> (uri/parse_query query_string)
+      None -> (Ok []))))
 
 (let build_query {pair}
   (let [key (pair/first pair)
@@ -144,22 +154,22 @@
   (string/concat (string/concat (header_name cookie) "=") (header_value cookie)))
 
 (let collect_cookies {headers}
-  (match headers
-    [] ~> []
-    [header | rest] ~>
-      (match (= (header_name header) "cookie")
-        True ~> (list/concat
+  (match headers with
+    [] -> []
+    [header | rest] ->
+      (match (= (header_name header) "cookie") with
+        True -> (list/concat
                   (cookie/parse (header_value header))
                   (collect_cookies rest))
-        False ~> (collect_cookies rest))))
+        False -> (collect_cookies rest))))
 
 (pub let set_cookie {request name value}
   (let [cookies_and_headers (list/pop_first
           (f {header} -> (= (header_name header) "cookie"))
           (:headers request))
-        cookie_string (match (pair/first cookies_and_headers)
-          (Some cookie_header) ~> (header_value cookie_header)
-          None ~> "")
+        cookie_string (match (pair/first cookies_and_headers) with
+                        (Some cookie_header) -> (header_value cookie_header)
+                        None -> "")
         headers (pair/second cookies_and_headers)
         cookies (|> (cookie/parse cookie_string)
                     (list/upsert_first
@@ -181,9 +191,9 @@
   (let [cookies_and_headers (list/pop_first
           (f {header} -> (= (header_name header) "cookie"))
           (:headers request))]
-    (match (pair/first cookies_and_headers)
-      None ~> request
-      (Some cookie_header) ~> (let [headers (pair/second cookies_and_headers)
+    (match (pair/first cookies_and_headers) with
+      None -> request
+      (Some cookie_header) -> (let [headers (pair/second cookies_and_headers)
                                     new_cookie_string (|> (cookie/parse
                                                             (header_value
                                                               cookie_header))
@@ -191,9 +201,9 @@
                                                             (match (=
                                                               (header_name
                                                                 cookie_pair)
-                                                              name)
-                                                              True ~> (Error ())
-                                                              False ~> (Ok
+                                                              name) with
+                                                              True -> (Error ())
+                                                              False -> (Ok
                                                                          (format_cookie_pair
                                                                            cookie_pair)))))
                                                           (string/join "; "))]
