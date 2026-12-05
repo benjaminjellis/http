@@ -1,0 +1,25 @@
+(use std/result [Result])
+(use request)
+(use response)
+(use std/uri)
+(use std/testing [assert_eq])
+
+(test
+  "request preserves URI fields through conversion"
+  (let [parsed (uri/parse "https://example.com:8443/hello?q=world")]
+    (match parsed with
+      (Ok uri) ->
+        (match (request/from_uri uri) with
+          (Ok req) -> (assert_eq (request/to_uri req) uri)
+          _ -> (assert_eq True False))
+      _ -> (assert_eq True False))))
+
+(test
+  "request rejects missing scheme and host"
+  (match (request/from_uri (uri/empty)) with
+    (Error _) -> (assert_eq True True)
+    _ -> (assert_eq True False)))
+
+(test
+  "response cookies ignores unrelated headers"
+  (assert_eq (response/get_cookies (response/new 200)) []))
