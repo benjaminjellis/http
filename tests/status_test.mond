@@ -1,0 +1,117 @@
+(use std/option [Option])
+(use std/list)
+(use std/testing [assert_eq])
+(use status)
+(use response)
+(use http [Header])
+
+(test
+  "status codes round trip across every supported code"
+  (let [codes [100
+         101
+         102
+         103
+         200
+         201
+         202
+         203
+         204
+         205
+         206
+         207
+         208
+         226
+         300
+         301
+         302
+         303
+         304
+         305
+         307
+         308
+         400
+         401
+         402
+         403
+         404
+         405
+         406
+         407
+         408
+         409
+         410
+         411
+         412
+         413
+         414
+         415
+         416
+         417
+         418
+         421
+         422
+         423
+         424
+         425
+         426
+         428
+         429
+         431
+         451
+         500
+         501
+         502
+         503
+         504
+         505
+         506
+         507
+         508
+         510
+         511]]
+    (assert_eq
+      (list/map
+        (f {code} ->
+          (match (status/from_int code) with
+            (Some value) -> (Some (status/to_int value))
+            None -> None))
+        codes)
+      (list/map Some codes))))
+
+(test
+  "unsupported status codes have no named variant"
+  (assert_eq
+    (list/map status/from_int [-1 0 99 199 306 420 499 509 600])
+    [None None None None None None None None None]))
+
+(test
+  "responses store and describe named statuses"
+  (let [response (response/new status/NotFound)]
+    (assert_eq (:status response) status/NotFound)
+    (assert_eq (status/to_int (:status response)) 404)
+    (assert_eq (response/describe_status_code response) "Not Found")))
+
+(test
+  "success and legacy descriptions are preserved"
+  (assert_eq (status/from_int 200) (Some status/OK))
+  (assert_eq (status/reason_phrase status/OK) "OK")
+  (assert_eq (status/reason_phrase status/ImATeapot) "I'm a teapot")
+  (assert_eq
+    (status/reason_phrase status/UnprocessableContent)
+    "Unprocessable Content"))
+
+(test
+  "redirects use SeeOther"
+  (let [response (response/redirect "/next")]
+    (assert_eq (:status response) status/SeeOther)
+    (assert_eq (response/get_headers response "location") ["/next"])))
+
+(test
+  "response updates preserve named statuses"
+  (let [original (response/new status/Created)
+        updated (response/set_header
+          (Header :name "X-Test" :value "yes")
+          original)]
+    (assert_eq (:status updated) status/Created)
+    (assert_eq (:body updated) "")
+    (assert_eq (response/get_headers updated "x-test") ["yes"])))

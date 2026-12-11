@@ -3,13 +3,14 @@
 (use std/string)
 (use std/option [Option])
 (use cookie)
+(use status)
 (use http)
 (use http [Header header_name header_value])
 
 ;;; A HTTP response with a parameterised body.
 ;;; Header keys are expected to be lowercase.
 (pub type ['body] Response
-  [:status Int
+  [:status status/Status
    :headers (List Header)
    :body 'body])
 
@@ -36,53 +37,9 @@
         True -> (list/prepend header rest)
         False -> (list/prepend current (set_header_in_list rest header)))))
 
-(pub let describe_status_code {request}
-  (match (:status request) with
-    100 -> (option/Some "Continue")
-    101 -> (option/Some "Switching Protocols")
-    102 -> (option/Some "Processing")
-    103 -> (option/Some "Early Hints")
-    200 -> (option/Some "OK")
-    201 -> (option/Some "Created")
-    202 -> (option/Some "Accepted")
-    203 -> (option/Some "Non-Authoritative Information")
-    204 -> (option/Some "No Content")
-    205 -> (option/Some "Reset Content")
-    206 -> (option/Some "Partial Content")
-    300 -> (option/Some "Multiple Choices")
-    301 -> (option/Some "Moved Permanently")
-    302 -> (option/Some "Found")
-    303 -> (option/Some "See Other")
-    304 -> (option/Some "Not Modified")
-    307 -> (option/Some "Temporary Redirect")
-    308 -> (option/Some "Permanent Redirect")
-    400 -> (option/Some "Bad Request")
-    401 -> (option/Some "Unauthorized")
-    403 -> (option/Some "Forbidden")
-    404 -> (option/Some "Not Found")
-    405 -> (option/Some "Method Not Allowed")
-    406 -> (option/Some "Not Acceptable")
-    408 -> (option/Some "Request Timeout")
-    409 -> (option/Some "Conflict")
-    410 -> (option/Some "Gone")
-    412 -> (option/Some "Precondition Failed")
-    413 -> (option/Some "Content Too Large")
-    414 -> (option/Some "URI Too Long")
-    415 -> (option/Some "Unsupported Media Type")
-    418 -> (option/Some "I'm a teapot")
-    422 -> (option/Some "Unprocessable Content")
-    425 -> (option/Some "Too Early")
-    426 -> (option/Some "Upgrade Required")
-    429 -> (option/Some "Too Many Requests")
-    431 -> (option/Some "Request Header Fields Too Large")
-    451 -> (option/Some "Unavailable For Legal Reasons")
-    500 -> (option/Some "Internal Server Error")
-    501 -> (option/Some "Not Implemented")
-    502 -> (option/Some "Bad Gateway")
-    503 -> (option/Some "Service Unavailable")
-    504 -> (option/Some "Gateway Timeout")
-    505 -> (option/Some "HTTP Version Not Supported")
-    _ -> option/None))
+;;; Describe the response status.
+(pub let describe_status_code {response}
+  (status/reason_phrase (:status response)))
 
 (pub let get_headers {response key}
   (collect_headers (:headers response) (string/lowercase key)))
@@ -110,7 +67,7 @@
 
 (pub let redirect {uri}
   (Response
-    :status 303
+    :status status/SeeOther
     :headers [(Header :name "location" :value uri)]
     :body (string/concat "You are being redirected to " uri)))
 
