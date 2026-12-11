@@ -1,6 +1,6 @@
 [package]
 name = "http"
-version = "0.0.3"
+version = "0.0.4"
 
 [dependencies]
 std = { git = "https://github.com/benjaminjellis/mond-std.git", tag = "0.0.12" }

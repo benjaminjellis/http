@@ -1,6 +1,7 @@
 (use std/result [Result])
 (use request)
 (use response)
+(use status)
 (use std/uri)
 (use std/testing [assert_eq])
 
@@ -22,4 +23,4 @@
 
 (test
   "response cookies ignores unrelated headers"
-  (assert_eq (response/get_cookies (response/new 200)) []))
+  (assert_eq (response/get_cookies (response/new status/OK)) []))

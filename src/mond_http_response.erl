@@ -3,7 +3,7 @@
 -export([prepend_header/3, map/2]).
 -export_type([response/1]).
 
--type response(FAV) :: {response, integer(), list({binary(), binary()}), FAV}.
+-type response(FAV) :: {response, atom(), list({binary(), binary()}), FAV}.
 
 -spec prepend_header(response(FBN), binary(), binary()) -> response(FBN).
 prepend_header(Response, Key, Value) ->
